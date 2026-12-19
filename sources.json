@@ -18,6 +18,16 @@
           "match": "/makale/"
         }
       ]
+    },
+    {
+      "name": "Özge Öner",
+      "sources": [
+        {
+          "type": "auto",
+          "url": "https://gazeteoksijen.com/yazarlar/ozge-oner",
+          "match": "/yazarlar/ozge-oner/"
+        }
+      ]
     }
   ]
 }
