@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-19T20:38:33+00:00",
+ "generated_at": "2026-12-19T20:42:50+00:00",
  "items": [
   {
    "title": "Erdoğan’ın derdi büyük",
@@ -199,10 +199,16 @@
    "author": "Bahadır Özgür",
    "url": "https://halktv.com.tr/yazar/bahadir-ozgur-33740",
    "error": "403 Client Error: Forbidden for url: https://halktv.com.tr/yazar/bahadir-ozgur-33740"
+  },
+  {
+   "author": "Özge Öner",
+   "url": "https://gazeteoksijen.com/yazarlar/ozge-oner",
+   "error": "403 Client Error: Forbidden for url: https://gazeteoksijen.com/yazarlar/ozge-oner"
   }
  ],
  "authors": [
   "Bahadır Özgür",
-  "Berkant Gültekin"
+  "Berkant Gültekin",
+  "Özge Öner"
  ]
 }
