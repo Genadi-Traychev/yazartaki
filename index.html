@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)">
+<title>YazarTakip</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --card: #fffdf9; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4ded4;
+    --accent: #b4442b; --accent-soft: #f3e1da;
+    --serif: "Iowan Old Style", "Charter", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16181b; --card: #1e2024; --ink: #ecebe8; --muted: #9a9aa0; --line: #2c2f34;
+            --accent: #e0775e; --accent-soft: #3a2723; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 80px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { white-space: nowrap; font-family: var(--serif); font-size: 30px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  h1 .count { color: var(--accent); }
+  .meta { color: var(--muted); font-size: 13px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 14px;
+          padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .spacer { flex: 1; }
+  .link-btn { background: none; border: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 4px; }
+  .link-btn:hover { color: var(--accent); }
+  ol { list-style: none; padding: 0; margin: 0; }
+  li.item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px;
+            position: relative; transition: opacity .2s; }
+  li.item a { display: block; padding: 16px 44px 16px 18px; color: inherit; text-decoration: none; }
+  li.item .author { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 600; }
+  li.item .title { font-family: var(--serif); font-size: 20px; line-height: 1.3; margin: 4px 0 6px; }
+  li.item .excerpt { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin: 0 0 6px; }
+  li.item .date { color: var(--muted); font-size: 12.5px; }
+  li.item.unread::before { content: ""; position: absolute; left: -5px; top: 22px; width: 9px; height: 9px;
+                           border-radius: 50%; background: var(--accent); }
+  li.item.read { opacity: .55; }
+  li.item.read .title { font-weight: 400; }
+  .toggle { position: absolute; right: 8px; top: 12px; width: 30px; height: 30px; border-radius: 50%; border: none;
+            background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; }
+  .toggle:hover { background: var(--accent-soft); color: var(--accent); }
+  .empty { text-align: center; color: var(--muted); padding: 60px 10px; font-family: var(--serif); font-size: 18px; }
+  .errors { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+  .head-right { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; justify-content: flex-end; text-align: right; }
+  /* Yazarlar bölümü */
+  #manage { display: none; }
+  body.managing #manage { display: block; }
+  body.managing #reader { display: none; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .panel h2 { font-family: var(--serif); font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+  .panel p.hint { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin: 6px 0 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], input[type=password], input[type=url] {
+    width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .btn { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer;
+         background: var(--accent); color: #fff; margin-top: 14px; }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0;
+         border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: none; }
+  .row .name { font-weight: 600; }
+  .row .src { color: var(--muted); font-size: 12.5px; word-break: break-all; }
+  .del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .del:hover { color: var(--accent); }
+  .status { font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .status.ok { color: #3c8a4a; } .status.err { color: var(--accent); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details ol { padding-left: 20px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>YazarTakip <span class="count" id="count"></span></h1>
+    <span class="head-right">
+      <span class="meta" id="updated"></span>
+      <button class="link-btn" id="manageBtn">Yazarlar</button>
+    </span>
+  </header>
+
+  <section id="manage">
+    <div class="panel">
+      <h2>Yazar ekle</h2>
+      <label for="aName">Yazarın adı</label>
+      <input type="text" id="aName" placeholder="Örn. Berkant Gültekin">
+      <label for="aUrl">Yazı sayfasının adresi</label>
+      <input type="url" id="aUrl" placeholder="Yazarın tüm yazılarının listelendiği sayfa, Substack ya da Medium adresi">
+      <p class="hint" id="aHint"></p>
+      <button class="btn" id="addBtn">Ekle</button>
+      <div class="status" id="addStatus"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Takip edilenler</h2>
+      <div id="authorList"><p class="hint">Yükleniyor…</p></div>
+    </div>
+
+    <div class="panel">
+      <h2>GitHub bağlantısı</h2>
+      <p class="hint">Eklediğin yazarların kaydedilmesi için bu sayfanın GitHub reposuna yazabilmesi gerekiyor. Bunun için bir kez anahtar (token) girmen yeterli. Anahtar sadece bu tarayıcıda saklanır.</p>
+      <label for="repo">Repo</label>
+      <input type="text" id="repo" placeholder="kullanici-adi/yazartakip">
+      <label for="token">Anahtar (token)</label>
+      <input type="password" id="token" placeholder="github_pat_…" autocomplete="off">
+      <button class="btn ghost" id="saveTok">Kaydet</button>
+      <div class="status" id="tokStatus"></div>
+      <details style="margin-top:12px">
+        <summary>Anahtar nasıl alınır?</summary>
+        <ol>
+          <li>GitHub → sağ üstte profil resmi → <b>Settings</b> → en altta <b>Developer settings</b>.</li>
+          <li><b>Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+          <li>Ad: <i>YazarTakip</i>. Süre: 1 yıl. <b>Repository access → Only select repositories</b> → yazartakip.</li>
+          <li><b>Permissions → Repository permissions</b>: <b>Contents: Read and write</b>, <b>Actions: Read and write</b>.</li>
+          <li><b>Generate token</b> → çıkan anahtarı kopyalayıp yukarıya yapıştır.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <div id="reader">
+  <div class="bar" id="bar">
+    <button class="chip" data-view="unread" aria-pressed="true">Okunmamış</button>
+    <button class="chip" data-view="all" aria-pressed="false">Tümü</button>
+    <span class="spacer"></span>
+    <button class="link-btn" id="markAll">Hepsini okundu yap</button>
+  </div>
+  <div class="bar" id="authors"></div>
+  <div id="errors"></div>
+  <ol id="list"></ol>
+  </div>
+</div>
+
+<script>
+const READ_KEY = "yazartakip.read.v1";
+const store = {
+  get() { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]")); } catch { return new Set(); } },
+  set(s) { try { localStorage.setItem(READ_KEY, JSON.stringify([...s].slice(-2000))); } catch {} }
+};
+let read = store.get();
+let data = { items: [], authors: [] };
+let view = "unread", authorFilter = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const diff = (Date.now() - d) / 36e5;
+  if (diff < 1) return "az önce";
+  if (diff < 24) return Math.floor(diff) + " saat önce";
+  if (diff < 48) return "dün";
+  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+}
+
+function render() {
+  const items = data.items.filter(i => (!authorFilter || i.author === authorFilter));
+  const unread = data.items.filter(i => !read.has(i.url)).length;
+  document.getElementById("count").textContent = unread ? `· ${unread}` : "";
+  document.title = unread ? `(${unread}) YazarTakip` : "YazarTakip";
+
+  const shown = view === "unread" ? items.filter(i => !read.has(i.url)) : items;
+  const list = document.getElementById("list");
+  if (!shown.length) {
+    list.innerHTML = `<div class="empty">${data.items.length ? "Okunmamış yazı yok. Keyfine bak." : "Henüz yazı yok — ilk toplama çalışınca burada görünecek."}</div>`;
+    return;
+  }
+  list.innerHTML = shown.map(i => {
+    const isRead = read.has(i.url);
+    return `<li class="item ${isRead ? "read" : "unread"}">
+      <a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener" data-url="${esc(i.url)}">
+        <div class="author">${esc(i.author)}</div>
+        <div class="title">${esc(i.title)}</div>
+        ${i.excerpt ? `<p class="excerpt">${esc(i.excerpt)}</p>` : ""}
+        <div class="date">${esc(fmtDate(i.published || i.first_seen))}</div>
+      </a>
+      <button class="toggle" data-toggle="${esc(i.url)}" title="${isRead ? "Okunmadı yap" : "Okundu yap"}">${isRead ? "↺" : "✓"}</button>
+    </li>`;
+  }).join("");
+}
+
+function renderAuthors() {
+  const el = document.getElementById("authors");
+  const names = data.authors?.length ? data.authors : [...new Set(data.items.map(i => i.author))];
+  if (names.length < 2) { el.innerHTML = ""; return; }
+  el.innerHTML = [`<button class="chip" data-author="" aria-pressed="${!authorFilter}">Hepsi</button>`]
+    .concat(names.map(n => `<button class="chip" data-author="${esc(n)}" aria-pressed="${authorFilter === n}">${esc(n)}</button>`)).join("");
+}
+
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-url]");
+  if (a) { read.add(a.dataset.url); store.set(read); setTimeout(render, 300); return; }
+  const t = e.target.closest("[data-toggle]");
+  if (t) { const u = t.dataset.toggle; read.has(u) ? read.delete(u) : read.add(u); store.set(read); render(); return; }
+  const v = e.target.closest("[data-view]");
+  if (v) { view = v.dataset.view; document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b === v)); render(); return; }
+  const au = e.target.closest("[data-author]");
+  if (au) { authorFilter = au.dataset.author || null; renderAuthors(); render(); }
+});
+document.getElementById("markAll").onclick = () => { data.items.forEach(i => read.add(i.url)); store.set(read); render(); };
+
+async function load() {
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    data = await r.json();
+    document.getElementById("updated").textContent = data.generated_at ? "Son kontrol: " + fmtDate(data.generated_at) : "";
+    const errs = data.errors || [];
+    document.getElementById("errors").innerHTML = errs.length
+      ? `<div class="errors">Şu kaynaklara son kontrolde ulaşılamadı: ${errs.map(e => esc(e.author)).join(", ")}</div>` : "";
+  } catch {
+    document.getElementById("updated").textContent = "Veri yüklenemedi";
+  }
+  renderAuthors(); render();
+}
+load();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.body.classList.contains("managing")) load(); });
+
+/* ------------------------------------------------------------ Yazarlar bölümü */
+const CFG_KEY = "yazartakip.github.v1";
+const cfg = (() => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); } catch { return {}; } })();
+function guessRepo() {
+  const h = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  const seg = location.pathname.split("/").filter(Boolean)[0];
+  return h && seg ? `${h[1]}/${seg}` : "";
+}
+const $ = id => document.getElementById(id);
+$("repo").value = cfg.repo || guessRepo();
+$("token").value = cfg.token || "";
+
+const b64enc = s => { const b = new TextEncoder().encode(s); let x = ""; b.forEach(c => x += String.fromCharCode(c)); return btoa(x); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+
+async function gh(path, opts = {}) {
+  const repo = $("repo").value.trim(), token = $("token").value.trim();
+  if (!repo || !token) throw new Error("Önce aşağıdaki GitHub bağlantısını kaydet.");
+  const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+    ...opts,
+    headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json", ...(opts.headers || {}) }
+  });
+  if (!r.ok) {
+    const msg = r.status === 401 ? "Anahtar geçersiz ya da süresi dolmuş."
+      : r.status === 403 ? "Anahtarın bu işlem için izni yok (Contents ve Actions: Read and write olmalı)."
+      : r.status === 404 ? "Repo bulunamadı. Repo adını ve anahtarın bu repoya erişimini kontrol et."
+      : r.status === 409 ? "Dosya bu arada değişmiş, tekrar dene." : `GitHub hatası (${r.status}).`;
+    throw new Error(msg);
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+let sources = null, sourcesSha = null;
+async function loadSources() {
+  const list = $("authorList");
+  try {
+    if ($("token").value.trim()) {
+      const f = await gh("/contents/sources.json?t=" + Date.now());
+      sources = JSON.parse(b64dec(f.content)); sourcesSha = f.sha;
+    } else {
+      sources = await (await fetch("sources.json?t=" + Date.now(), { cache: "no-store" })).json(); sourcesSha = null;
+    }
+    renderSources();
+  } catch (e) { list.innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
+}
+function renderSources() {
+  const list = $("authorList");
+  if (!sources?.authors?.length) { list.innerHTML = `<p class="hint">Henüz yazar yok.</p>`; return; }
+  list.innerHTML = sources.authors.map((a, i) => `<div class="row">
+      <div><div class="name">${esc(a.name)}</div>${a.sources.map(s => `<div class="src">${esc(s.url)}</div>`).join("")}</div>
+      <button class="del" data-del="${i}">Kaldır</button></div>`).join("")
+    + (sourcesSha ? "" : `<p class="hint">Değişiklik yapmak için GitHub bağlantısını kaydet.</p>`);
+}
+
+/* Adrese göre doğru kaynak ayarını seç */
+function makeSource(raw) {
+  let u;
+  try { u = new URL(raw.trim()); } catch { return null; }
+  const host = u.hostname.replace(/^www\./, "");
+  if (host.endsWith("substack.com")) return { src: { type: "rss", url: `${u.origin}/feed` }, note: "Substack yazısı: RSS akışı kullanılacak." };
+  const med = u.pathname.match(/^\/(@[^/]+)/);
+  if (host === "medium.com" && med) return { src: { type: "rss", url: `https://medium.com/feed/${med[1]}` }, note: "Medium yazarı: RSS akışı kullanılacak." };
+  if (host.endsWith("medium.com") && host !== "medium.com") return { src: { type: "rss", url: `${u.origin}/feed` }, note: "Medium yazarı: RSS akışı kullanılacak." };
+  if (/\/(feed|rss)(\/|\.xml)?$/i.test(u.pathname) || /\.xml$/i.test(u.pathname)) return { src: { type: "rss", url: u.href }, note: "RSS akışı olarak eklenecek." };
+  if (host === "birgun.net") return { src: { type: "auto", url: u.href, match: "/makale/" }, note: "BirGün: yalnızca köşe yazıları (/makale/) alınacak." };
+  return { src: { type: "auto", url: u.href }, note: "Sayfadaki yazı bağlantıları otomatik bulunacak." };
+}
+$("aUrl").addEventListener("input", () => { const m = makeSource($("aUrl").value); $("aHint").textContent = m ? m.note : ""; });
+
+async function saveSources(message) {
+  const body = JSON.stringify(sources, null, 2) + "\n";
+  const res = await gh("/contents/sources.json", { method: "PUT",
+    body: JSON.stringify({ message, content: b64enc(body), sha: sourcesSha }) });
+  sourcesSha = res.content.sha;
+  // Toplamayı hemen başlat (izin yoksa sessizce geç; saatlik çalıştırma zaten var)
+  try { await gh("/actions/workflows/fetch.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) }); return true; }
+  catch { return false; }
+}
+
+function setStatus(el, text, ok) { el.textContent = text; el.className = "status " + (ok ? "ok" : "err"); }
+
+$("addBtn").onclick = async () => {
+  const st = $("addStatus"), name = $("aName").value.trim(), m = makeSource($("aUrl").value);
+  if (!name) return setStatus(st, "Yazarın adını yaz.", false);
+  if (!m) return setStatus(st, "Geçerli bir adres yapıştır (https:// ile başlayan).", false);
+  $("addBtn").disabled = true; setStatus(st, "Kaydediliyor…", true);
+  try {
+    await loadSources();
+    if (!sourcesSha) throw new Error("Önce aşağıdaki GitHub bağlantısını kaydet.");
+    const existing = sources.authors.find(a => a.name.toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"));
+    if (existing) {
+      if (existing.sources.some(s => s.url === m.src.url)) throw new Error("Bu kaynak zaten ekli.");
+      existing.sources.push(m.src);
+    } else sources.authors.push({ name, sources: [m.src] });
+    const started = await saveSources(`Yazar eklendi: ${name}`);
+    renderSources();
+    $("aName").value = ""; $("aUrl").value = ""; $("aHint").textContent = "";
+    setStatus(st, started ? `${name} eklendi. Yazıları birkaç dakika içinde listede görünür.`
+                          : `${name} eklendi. Yazıları bir sonraki saatlik kontrolde gelir.`, true);
+  } catch (e) { setStatus(st, e.message, false); }
+  $("addBtn").disabled = false;
+};
+
+$("authorList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const a = sources.authors[+b.dataset.del];
+  if (!sourcesSha) return;
+  if (!confirm(`${a.name} takipten çıkarılsın mı?`)) return;
+  b.disabled = true;
+  try {
+    sources.authors.splice(+b.dataset.del, 1);
+    await saveSources(`Yazar kaldırıldı: ${a.name}`);
+    renderSources();
+  } catch (err) { alert(err.message); loadSources(); }
+});
+
+$("saveTok").onclick = async () => {
+  const st = $("tokStatus");
+  try { localStorage.setItem(CFG_KEY, JSON.stringify({ repo: $("repo").value.trim(), token: $("token").value.trim() })); } catch {}
+  setStatus(st, "Kontrol ediliyor…", true);
+  try { await gh(""); setStatus(st, "Bağlantı tamam.", true); loadSources(); }
+  catch (e) { setStatus(st, e.message, false); }
+};
+
+$("manageBtn").onclick = () => {
+  const on = document.body.classList.toggle("managing");
+  $("manageBtn").textContent = on ? "← Yazılar" : "Yazarlar";
+  if (on) loadSources(); else load();
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "authors": [
+    {
+      "name": "Bahadır Özgür",
+      "sources": [
+        {
+          "type": "auto",
+          "url": "https://halktv.com.tr/yazar/bahadir-ozgur-33740"
+        }
+      ]
+    },
+    {
+      "name": "Berkant Gültekin",
+      "sources": [
+        {
+          "type": "auto",
+          "url": "https://www.birgun.net/profil/berkant-gultekin-374",
+          "match": "/makale/"
+        }
+      ]
+    }
+  ]
+}
